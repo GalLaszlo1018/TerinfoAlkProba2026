@@ -51,6 +51,15 @@
   L.circle(hely, { radius: 100, color: "green", fillOpacity: 0.2 })
     .addTo(terkep)
     .bindPopup("100 méteres környezet");
+  const also = [ALSO_LAT, ALSO_LNG];
+
+  L.marker(also).addTo(terkep).bindPopup("<b>Libegő alsó állomása</b><br>Zugligeti út");
+
+  L.polyline([also, hely], { color: "red", weight: 4 })
+    .addTo(terkep)
+    .bindPopup("A libegő vonala");
+
+  terkep.fitBounds([also, hely]);
 </script>
 
 </body>
