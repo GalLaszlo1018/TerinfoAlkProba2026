@@ -117,22 +117,43 @@
             background: white;
             border-radius: 15px;
             box-shadow: 0 5px 15px rgba(0, 0, 0, 0.07);
-            text-align: center;
+            text-align: left;
         }
 
         .info h2 {
             color: #174a68;
             margin-bottom: 12px;
+            text-align: center;
         }
 
         .info p {
-            color: #617786;
-            line-height: 1.6;
+            color: #4f6575;
+            line-height: 1.65;
+            margin-bottom: 12px;
+        }
+
+        .history-box {
+            margin-top: 18px;
+            padding: 18px 20px;
+            background-color: #f7fafc;
+            border-radius: 12px;
+            border: 1px solid #e1ebf2;
+        }
+
+        .history-box h3 {
+            color: #174a68;
+            font-size: 17px;
+            margin-bottom: 8px;
+        }
+
+        .meta-row {
+            text-align: center;
+            margin-top: 14px;
         }
 
         .status-badge {
             display: inline-block;
-            margin-top: 12px;
+            margin-top: 10px;
             padding: 6px 14px;
             border-radius: 20px;
             background-color: #eef5f9;
@@ -166,13 +187,14 @@
 
         <header>
             <h1>OROSHÁZA</h1>
-            <p>Google Térképes helymeghatározás, területi poligon és OSGeo (OGC WMS) réteg</p>
+            <p>Google Térképes helymeghatározás, nevezetességek, területi poligon és OSGeo (OGC WMS) réteg</p>
         </header>
 
         <div class="map-card">
             <div id="map"></div>
             <div class="controls">
-                <button class="btn" id="togglePolygonBtn">Terület ki-/bekapcsolása</button>
+                <button class="btn active" id="togglePolygonBtn">Terület ki-/bekapcsolása</button>
+                <button class="btn" id="toggleLandmarksBtn">Nevezetességek ki-/bekapcsolása</button>
                 <button class="btn" id="toggleOsgeoBtn">OSGeo / WMS réteg ki-/bekapcsolása</button>
                 <button class="btn" id="resetViewBtn">Nézet visszaállítása</button>
             </div>
@@ -182,34 +204,50 @@
                 <ul>
                     <li>
                         <strong>Belterületi területi poligon:</strong> Kijelöli Orosháza központi/belterületi
-                        övezetét, kiszámítja annak területét , és rákattintva felugró
-                        információs ablakban jeleníti meg a fő adatokat. Kikapcsolva tisztábban látszik az
-                        alaptérkép.
+                        övezetét, kiszámítja annak területét, és rákattintva felugró
+                        információs ablakban jeleníti meg a fő adatokat.
+                    </li>
+                    <li>
+                        <strong>Nevezetességek:</strong> A város főbb látnivalóit jelöli. Ha ráviszed az egeret
+                        egy jelölőre, azonnal megjelenik, mi micsoda és rövid leírást ad róla.
                     </li>
                     <li>
                         <strong>OSGeo / WMS réteg:</strong> Nyílt szabványú OGC WMS
-                        térképi réteget helyez a Google Térképre. Segítségével összehasonlítható a Google-féle
-                        alaptérkép és a nyílt térinformatikai (OSGeo-kompatibilis) rétegmegjelenítés.
+                        térképi réteget helyez a Google Térképre az alaptérképek összehasonlításához.
                     </li>
                 </ul>
             </div>
         </div>
 
         <div class="info">
-            <h2>Orosháza központja és belterületi övezete</h2>
+            <h2>Orosháza központja, történelme és belterületi övezete</h2>
 
             <p>
                 Orosháza Magyarország délkeleti részén, Békés vármegyében található település.
-                A térképen a központi jelölő és a belterületi poligon mellett egy OGC WMS szabványú
+                A térképen a központi jelölő, a nevezetességek és a belterületi poligon mellett egy OGC WMS szabványú
                 (OSGeo-kompatibilis) térképi réteg is kapcsolható.
             </p>
 
-            <p style="margin-top: 10px;">
-                <strong>Központi koordináták:</strong> 46.5684° É, 20.6545° K |
-                <strong>Kijelölt terület nagysága:</strong> <span id="areaDisplay">számítás...</span>
-            </p>
+            <div class="history-box">
+                <h3>Orosháza rövid története</h3>
+                <p>
+                    A település környéke már az őskortól lakott volt, a középkorban pedig több kisebb falu állt a mai város területén.
+                    A török hódoltság alatt a térség elnéptelenedett, majd <strong>1744-ben</strong> gróf Károlyi Sámuel engedélyével
+                    kezdődött meg Orosháza újratelepítése, főként evangélikus magyar telepesekkel.
+                </p>
+                <p style="margin-bottom: 0;">
+                    A 19. század végére és a 20. század elejére a mezőgazdaság, a kereskedelem és a kisipar révén gyors fejlődésnek indult,
+                    majd a gyógyvizéről híres <strong>Gyopárosfürdő</strong> kialakulásával az alföldi üdülő- és fürdőélet egyik ismert központjává vált.
+                </p>
+            </div>
 
-            <div class="status-badge" id="osgeoStatus">OSGeo / WMS réteg: Kikapcsolva</div>
+            <div class="meta-row">
+                <p style="margin-bottom: 6px;">
+                    <strong>Központi koordináták:</strong> 46.5684° É, 20.6545° K |
+                    <strong>Kijelölt terület nagysága:</strong> <span id="areaDisplay">számítás...</span>
+                </p>
+                <div class="status-badge" id="osgeoStatus">OSGeo / WMS réteg: Kikapcsolva</div>
+            </div>
         </div>
 
         <footer>
@@ -219,7 +257,6 @@
     </div>
 
     <script>
-        // Segédfüggvény: XYZ csempekoordináták átváltása EPSG:3857 (Web Mercator) BBOX-ra WMS GetMap kéréshez
         function tileToEpsg3857Bbox(x, y, zoom) {
             const tileSize = 256;
             const initialResolution = (2 * Math.PI * 6378137) / tileSize;
@@ -236,7 +273,6 @@
             return `${minX},${minY},${maxX},${maxY}`;
         }
 
-        // OSGeo / OGC WMS réteg létrehozása (tetszőleges OGC WMS szerverre átállítható)
         function createOsgeoWmsOverlay() {
             return new google.maps.ImageMapType({
                 name: "OSGeo WMS Overlay",
@@ -250,7 +286,6 @@
 
                     const bbox = tileToEpsg3857Bbox(wrappedX, coord.y, zoom);
 
-                    // Példa OGC WMS GetMap végpont (saját MapServer / GeoServer / QGIS Server URL-re cserélhető)
                     const wmsBaseUrl = "https://ows.terrestris.de/osm/service";
                     const params = new URLSearchParams({
                         SERVICE: "WMS",
@@ -271,6 +306,31 @@
             });
         }
 
+        function createLandmarkPin(labelText, bgColor = "#1e7e5a") {
+            const el = document.createElement("div");
+            el.style.background = bgColor;
+            el.style.color = "#ffffff";
+            el.style.padding = "5px 10px";
+            el.style.borderRadius = "999px";
+            el.style.fontSize = "12px";
+            el.style.fontWeight = "bold";
+            el.style.boxShadow = "0 3px 10px rgba(0,0,0,0.25)";
+            el.style.border = "2px solid #ffffff";
+            el.style.whiteSpace = "nowrap";
+            el.style.cursor = "pointer";
+            el.style.transition = "transform 0.15s ease";
+            el.textContent = labelText;
+
+            el.addEventListener("mouseenter", () => {
+                el.style.transform = "scale(1.08)";
+            });
+            el.addEventListener("mouseleave", () => {
+                el.style.transform = "scale(1)";
+            });
+
+            return el;
+        }
+
         async function initMap() {
             const { Map, InfoWindow } = await google.maps.importLibrary("maps");
             const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
@@ -287,98 +347,38 @@
                 fullscreenControl: true
             });
 
+            const hoverInfoWindow = new InfoWindow();
+            let hideTimer = null;
+
+            function showHoverInfo(anchor, title, description) {
+                clearTimeout(hideTimer);
+                hoverInfoWindow.setContent(`
+                    <div style="font-family: Arial, sans-serif; color: #263746; padding: 4px 6px; max-width: 240px;">
+                        <div style="font-weight: bold; font-size: 14px; color: #174a68; margin-bottom: 4px;">${title}</div>
+                        <div style="font-size: 12.5px; line-height: 1.45; color: #4f6575;">${description}</div>
+                    </div>
+                `);
+                hoverInfoWindow.open({ anchor, map });
+            }
+
+            function scheduleHideHoverInfo() {
+                hideTimer = setTimeout(() => {
+                    hoverInfoWindow.close();
+                }, 150);
+            }
+
             // 1. Központi helyjelölő (Pin)
+            const centerPinEl = createLandmarkPin("Orosháza központja", "#174a68");
             const marker = new AdvancedMarkerElement({
                 map: map,
                 position: centerCoords,
+                content: centerPinEl,
                 title: "Orosháza központja"
             });
 
-            // 2. Területi lehatárolás (Poligon koordináták Orosháza belterülete körül)
-            const oroshazaAreaCoords = [
-                { lat: 46.5815, lng: 20.6420 },
-                { lat: 46.5830, lng: 20.6680 },
-                { lat: 46.5710, lng: 20.6810 },
-                { lat: 46.5550, lng: 20.6740 },
-                { lat: 46.5525, lng: 20.6460 },
-                { lat: 46.5660, lng: 20.6340 }
-            ];
-
-            const cityPolygon = new google.maps.Polygon({
-                paths: oroshazaAreaCoords,
-                strokeColor: "#174a68",
-                strokeOpacity: 0.85,
-                strokeWeight: 2,
-                fillColor: "#2b7dad",
-                fillOpacity: 0.25,
-                map: map
+            centerPinEl.addEventListener("mouseenter", () => {
+                showHoverInfo(marker, "Orosháza központja", "A város szíve a Kossuth tér környékén (46.5684° É, 20.6545° K).");
             });
+            centerPinEl.addEventListener("mouseleave", scheduleHideHoverInfo);
 
-            // 3. Területszámítás a Google Maps Geometry könyvtárával
-            const areaSqMeters = spherical.computeArea(cityPolygon.getPath());
-            const areaSqKm = (areaSqMeters / 1000000).toFixed(2);
-            document.getElementById("areaDisplay").textContent = `${areaSqKm} km²`;
-
-            // 4. Információs ablak (InfoWindow) a pinhez és a területhez
-            const infoWindow = new InfoWindow({
-                content: `
-                    <div style="font-family: Arial, sans-serif; color: #263746; padding: 4px;">
-                        <h3 style="margin: 0 0 6px 0; color: #174a68;">Orosháza</h3>
-                        <p style="margin: 0 0 4px 0; font-size: 13px;">Békés vármegye</p>
-                        <p style="margin: 0; font-size: 13px;"><strong>Kijelölt terület:</strong> ${areaSqKm} km²</p>
-                    </div>
-                `
-            });
-
-            marker.addListener("click", () => {
-                infoWindow.open({ anchor: marker, map });
-            });
-
-            cityPolygon.addListener("click", (event) => {
-                infoWindow.setPosition(event.latLng);
-                infoWindow.open(map);
-            });
-
-            // 5. OSGeo / OGC WMS réteg kezelése
-            const osgeoWmsOverlay = createOsgeoWmsOverlay();
-            let osgeoVisible = false;
-            const toggleOsgeoBtn = document.getElementById("toggleOsgeoBtn");
-            const osgeoStatus = document.getElementById("osgeoStatus");
-
-            toggleOsgeoBtn.addEventListener("click", () => {
-                osgeoVisible = !osgeoVisible;
-                if (osgeoVisible) {
-                    map.overlayMapTypes.insertAt(0, osgeoWmsOverlay);
-                    toggleOsgeoBtn.classList.add("active");
-                    osgeoStatus.textContent = "OSGeo / WMS réteg: Bekapcsolva (OGC WMS / EPSG:3857)";
-                } else {
-                    map.overlayMapTypes.clear();
-                    toggleOsgeoBtn.classList.remove("active");
-                    osgeoStatus.textContent = "OSGeo / WMS réteg: Kikapcsolva";
-                }
-            });
-
-            // 6. További interaktív vezérlőgombok
-            let polygonVisible = true;
-            document.getElementById("togglePolygonBtn").addEventListener("click", () => {
-                polygonVisible = !polygonVisible;
-                cityPolygon.setMap(polygonVisible ? map : null);
-            });
-
-            document.getElementById("resetViewBtn").addEventListener("click", () => {
-                map.setCenter(centerCoords);
-                map.setZoom(13);
-            });
-        }
-
-        window.initMap = initMap;
-    </script>
-
-    <script
-        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPH-tNEPuXGsyNatW2ZTTlR8NEZKsGJjI&callback=initMap&libraries=marker,geometry&v=weekly"
-        async
-        defer>
-    </script>
-
-</body>
-</html>
+            // 2.
