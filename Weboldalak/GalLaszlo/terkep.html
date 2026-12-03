@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gál László – Orosháza térképe</title>
+    <title>Gál László – Orosháza térképe (Google Maps + OSGeo WMS)</title>
 
     <style>
         * {
@@ -79,6 +79,10 @@
             background-color: #236891;
         }
 
+        .btn.active {
+            background-color: #1e7e5a;
+        }
+
         .info {
             margin-top: 25px;
             padding: 25px;
@@ -96,6 +100,17 @@
         .info p {
             color: #617786;
             line-height: 1.6;
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            background-color: #eef5f9;
+            color: #174a68;
+            font-size: 13px;
+            font-weight: bold;
         }
 
         footer {
@@ -123,13 +138,14 @@
 
         <header>
             <h1>OROSHÁZA</h1>
-            <p>Google Térképes helymeghatározás és területi lehatárolás</p>
+            <p>Google Térképes helymeghatározás, területi poligon és OSGeo (OGC WMS) réteg</p>
         </header>
 
         <div class="map-card">
             <div id="map"></div>
             <div class="controls">
                 <button class="btn" id="togglePolygonBtn">Terület ki-/bekapcsolása</button>
+                <button class="btn" id="toggleOsgeoBtn">OSGeo / WMS réteg ki-/bekapcsolása</button>
                 <button class="btn" id="resetViewBtn">Nézet visszaállítása</button>
             </div>
         </div>
@@ -139,14 +155,16 @@
 
             <p>
                 Orosháza Magyarország délkeleti részén, Békés vármegyében található település.
-                A térképen a város központi pontja mellett a belterületi övezet lehatárolása,
-                valamint annak automatikusan számított területe is megjelenik.
+                A térképen a központi jelölő és a belterületi poligon mellett egy OGC WMS szabványú
+                (OSGeo-kompatibilis) térképi réteg is kapcsolható.
             </p>
 
             <p style="margin-top: 10px;">
                 <strong>Központi koordináták:</strong> 46.5684° É, 20.6545° K |
                 <strong>Kijelölt terület nagysága:</strong> <span id="areaDisplay">számítás...</span>
             </p>
+
+            <div class="status-badge" id="osgeoStatus">OSGeo / WMS réteg: Kikapcsolva</div>
         </div>
 
         <footer>
@@ -156,6 +174,58 @@
     </div>
 
     <script>
+        // Segédfüggvény: XYZ csempekoordináták átváltása EPSG:3857 (Web Mercator) BBOX-ra WMS GetMap kéréshez
+        function tileToEpsg3857Bbox(x, y, zoom) {
+            const tileSize = 256;
+            const initialResolution = (2 * Math.PI * 6378137) / tileSize;
+            const originShift = (2 * Math.PI * 6378137) / 2.0;
+            const resolution = initialResolution / Math.pow(2, zoom);
+
+            const minX = x * tileSize * resolution - originShift;
+            const maxX = (x + 1) * tileSize * resolution - originShift;
+
+            const googleY = (Math.pow(2, zoom) - 1) - y;
+            const minY = googleY * tileSize * resolution - originShift;
+            const maxY = (googleY + 1) * tileSize * resolution - originShift;
+
+            return `${minX},${minY},${maxX},${maxY}`;
+        }
+
+        // OSGeo / OGC WMS réteg létrehozása (tetszőleges OGC WMS szerverre átállítható)
+        function createOsgeoWmsOverlay() {
+            return new google.maps.ImageMapType({
+                name: "OSGeo WMS Overlay",
+                tileSize: new google.maps.Size(256, 256),
+                opacity: 0.65,
+                getTileUrl: function (coord, zoom) {
+                    if (!coord) return null;
+                    const maxTile = Math.pow(2, zoom);
+                    const wrappedX = ((coord.x % maxTile) + maxTile) % maxTile;
+                    if (coord.y < 0 || coord.y >= maxTile) return null;
+
+                    const bbox = tileToEpsg3857Bbox(wrappedX, coord.y, zoom);
+
+                    // Példa OGC WMS GetMap végpont (saját MapServer / GeoServer / QGIS Server URL-re cserélhető)
+                    const wmsBaseUrl = "https://ows.terrestris.de/osm/service";
+                    const params = new URLSearchParams({
+                        SERVICE: "WMS",
+                        VERSION: "1.1.1",
+                        REQUEST: "GetMap",
+                        LAYERS: "OSM-WMS",
+                        STYLES: "",
+                        SRS: "EPSG:3857",
+                        BBOX: bbox,
+                        WIDTH: "256",
+                        HEIGHT: "256",
+                        FORMAT: "image/png",
+                        TRANSPARENT: "true"
+                    });
+
+                    return `${wmsBaseUrl}?${params.toString()}`;
+                }
+            });
+        }
+
         async function initMap() {
             const { Map, InfoWindow } = await google.maps.importLibrary("maps");
             const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
@@ -224,7 +294,26 @@
                 infoWindow.open(map);
             });
 
-            // 5. Interaktív vezérlőgombok
+            // 5. OSGeo / OGC WMS réteg kezelése
+            const osgeoWmsOverlay = createOsgeoWmsOverlay();
+            let osgeoVisible = false;
+            const toggleOsgeoBtn = document.getElementById("toggleOsgeoBtn");
+            const osgeoStatus = document.getElementById("osgeoStatus");
+
+            toggleOsgeoBtn.addEventListener("click", () => {
+                osgeoVisible = !osgeoVisible;
+                if (osgeoVisible) {
+                    map.overlayMapTypes.insertAt(0, osgeoWmsOverlay);
+                    toggleOsgeoBtn.classList.add("active");
+                    osgeoStatus.textContent = "OSGeo / WMS réteg: Bekapcsolva (OGC WMS / EPSG:3857)";
+                } else {
+                    map.overlayMapTypes.clear();
+                    toggleOsgeoBtn.classList.remove("active");
+                    osgeoStatus.textContent = "OSGeo / WMS réteg: Kikapcsolva";
+                }
+            });
+
+            // 6. További interaktív vezérlőgombok
             let polygonVisible = true;
             document.getElementById("togglePolygonBtn").addEventListener("click", () => {
                 polygonVisible = !polygonVisible;
@@ -240,7 +329,6 @@
         window.initMap = initMap;
     </script>
 
-    <!-- Hozzáadva a 'geometry' könyvtár a pontos területszámításhoz -->
     <script
         src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPH-tNEPuXGsyNatW2ZTTlR8NEZKsGJjI&callback=initMap&libraries=marker,geometry&v=weekly"
         async
