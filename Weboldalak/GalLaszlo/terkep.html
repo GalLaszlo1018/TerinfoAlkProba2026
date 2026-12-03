@@ -1,186 +1,251 @@
-<html>
-
+<!DOCTYPE html>
 <html lang="hu">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gál László – Orosháza térképe</title>
 
-<title>Gál László – Orosháza térképe</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
-<style>
-    {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-    }
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #e8f0f5, #d4e3ed);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: #263746;
+        }
 
-    body {
-        font-family: Arial, sans-serif;
-        background: linear-gradient(135deg, #e8f0f5, #d4e3ed);
-        min-height: 100vh;
-        padding: 40px 20px;
-        color: #263746;
-    }
+        .container {
+            max-width: 1100px;
+            margin: auto;
+        }
 
-    .container {
-        max-width: 1100px;
-        margin: auto;
-    }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
 
-    header {
-        text-align: center;
-        margin-bottom: 30px;
-    }
-
-    header h1 {
-        font-size: 38px;
-        color: #174a68;
-        margin-bottom: 10px;
-        letter-spacing: 2px;
-    }
-
-    header p {
-        font-size: 16px;
-        color: #617786;
-    }
-
-    .map-card {
-        background: white;
-        padding: 15px;
-        border-radius: 18px;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
-    }
-
-    #map {
-        width: 100%;
-        height: 550px;
-        border-radius: 12px;
-    }
-
-    .info {
-        margin-top: 25px;
-        padding: 25px;
-        background: white;
-        border-radius: 15px;
-        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.07);
-        text-align: center;
-    }
-
-    .info h2 {
-        color: #174a68;
-        margin-bottom: 12px;
-    }
-
-    .info p {
-        color: #617786;
-        line-height: 1.6;
-    }
-
-    footer {
-        text-align: center;
-        margin-top: 30px;
-        color: #718492;
-        font-size: 13px;
-    }
-
-    @media (max-width: 600px) {
         header h1 {
-            font-size: 28px;
+            font-size: 38px;
+            color: #174a68;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        header p {
+            font-size: 16px;
+            color: #617786;
+        }
+
+        .map-card {
+            background: white;
+            padding: 15px;
+            border-radius: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
         }
 
         #map {
-            height: 400px;
+            width: 100%;
+            height: 550px;
+            border-radius: 12px;
         }
-    }
-</style>
 
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background-color: #174a68;
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #236891;
+        }
+
+        .info {
+            margin-top: 25px;
+            padding: 25px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.07);
+            text-align: center;
+        }
+
+        .info h2 {
+            color: #174a68;
+            margin-bottom: 12px;
+        }
+
+        .info p {
+            color: #617786;
+            line-height: 1.6;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #718492;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 28px;
+            }
+
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-<div class="container">
+    <div class="container">
 
-    <header>
-        <h1>OROSHÁZA</h1>
-        <p>Google Térképes helymeghatározás</p>
-    </header>
+        <header>
+            <h1>OROSHÁZA</h1>
+            <p>Google Térképes helymeghatározás és területi lehatárolás</p>
+        </header>
 
-    <div class="map-card">
-        <div id="map"></div>
+        <div class="map-card">
+            <div id="map"></div>
+            <div class="controls">
+                <button class="btn" id="togglePolygonBtn">Terület ki-/bekapcsolása</button>
+                <button class="btn" id="resetViewBtn">Nézet visszaállítása</button>
+            </div>
+        </div>
+
+        <div class="info">
+            <h2>Orosháza központja és belterületi övezete</h2>
+
+            <p>
+                Orosháza Magyarország délkeleti részén, Békés vármegyében található település.
+                A térképen a város központi pontja mellett a belterületi övezet lehatárolása,
+                valamint annak automatikusan számított területe is megjelenik.
+            </p>
+
+            <p style="margin-top: 10px;">
+                <strong>Központi koordináták:</strong> 46.5684° É, 20.6545° K |
+                <strong>Kijelölt terület nagysága:</strong> <span id="areaDisplay">számítás...</span>
+            </p>
+        </div>
+
+        <footer>
+            Készítette: Gál László
+        </footer>
+
     </div>
 
-    <div class="info">
-        <h2>Orosháza központja</h2>
+    <script>
+        async function initMap() {
+            const { Map, InfoWindow } = await google.maps.importLibrary("maps");
+            const { AdvancedMarkerElement } = await google.maps.importLibrary("marker");
+            const { spherical } = await google.maps.importLibrary("geometry");
 
-        <p>
-            Orosháza Magyarország délkeleti részén,
-            Békés vármegyében található település.
-            A térképen a város központi elhelyezkedése látható.
-        </p>
+            const centerCoords = { lat: 46.5684, lng: 20.6545 };
 
-        <p style="margin-top: 10px;">
-            <strong>Koordináták:</strong>
-            46.5684° É, 20.6545° K
-        </p>
-    </div>
+            const map = new Map(document.getElementById("map"), {
+                center: centerCoords,
+                zoom: 13,
+                mapId: "DEMO_MAP_ID",
+                mapTypeControl: true,
+                streetViewControl: true,
+                fullscreenControl: true
+            });
 
-    <footer>
-        Készítette: Gál László
-    </footer>
+            // 1. Központi helyjelölő (Pin)
+            const marker = new AdvancedMarkerElement({
+                map: map,
+                position: centerCoords,
+                title: "Orosháza központja"
+            });
 
-</div>
+            // 2. Területi lehatárolás (Poligon koordináták Orosháza belterülete körül)
+            const oroshazaAreaCoords = [
+                { lat: 46.5815, lng: 20.6420 },
+                { lat: 46.5830, lng: 20.6680 },
+                { lat: 46.5710, lng: 20.6810 },
+                { lat: 46.5550, lng: 20.6740 },
+                { lat: 46.5525, lng: 20.6460 },
+                { lat: 46.5660, lng: 20.6340 }
+            ];
 
-<script>
-    async function initMap() {
+            const cityPolygon = new google.maps.Polygon({
+                paths: oroshazaAreaCoords,
+                strokeColor: "#174a68",
+                strokeOpacity: 0.85,
+                strokeWeight: 2,
+                fillColor: "#2b7dad",
+                fillOpacity: 0.25,
+                map: map
+            });
 
-        const { Map } = await google.maps.importLibrary("maps");
+            // 3. Területszámítás a Google Maps Geometry könyvtárával
+            const areaSqMeters = spherical.computeArea(cityPolygon.getPath());
+            const areaSqKm = (areaSqMeters / 1000000).toFixed(2);
+            document.getElementById("areaDisplay").textContent = `${areaSqKm} km²`;
 
-        const { AdvancedMarkerElement } =
-            await google.maps.importLibrary("marker");
+            // 4. Információs ablak (InfoWindow) a pinhez és a területhez
+            const infoWindow = new InfoWindow({
+                content: `
+                    <div style="font-family: Arial, sans-serif; color: #263746; padding: 4px;">
+                        <h3 style="margin: 0 0 6px 0; color: #174a68;">Orosháza</h3>
+                        <p style="margin: 0 0 4px 0; font-size: 13px;">Békés vármegye</p>
+                        <p style="margin: 0; font-size: 13px;"><strong>Kijelölt terület:</strong> ${areaSqKm} km²</p>
+                    </div>
+                `
+            });
 
-        const map = new Map(document.getElementById("map"), {
+            marker.addListener("click", () => {
+                infoWindow.open({ anchor: marker, map });
+            });
 
-            center: {
-                lat: 46.5684,
-                lng: 20.6545
-            },
+            cityPolygon.addListener("click", (event) => {
+                infoWindow.setPosition(event.latLng);
+                infoWindow.open(map);
+            });
 
-            zoom: 13,
+            // 5. Interaktív vezérlőgombok
+            let polygonVisible = true;
+            document.getElementById("togglePolygonBtn").addEventListener("click", () => {
+                polygonVisible = !polygonVisible;
+                cityPolygon.setMap(polygonVisible ? map : null);
+            });
 
-            mapId: "DEMO_MAP_ID",
+            document.getElementById("resetViewBtn").addEventListener("click", () => {
+                map.setCenter(centerCoords);
+                map.setZoom(13);
+            });
+        }
 
-            mapTypeControl: true,
-            streetViewControl: true,
-            fullscreenControl: true
+        window.initMap = initMap;
+    </script>
 
-        });
-
-        // Hagyományos Google Maps helyjelölő
-
-        new AdvancedMarkerElement({
-
-            map: map,
-
-            position: {
-                lat: 46.5684,
-                lng: 20.6545
-            },
-
-            title: "Orosháza központja"
-
-        });
-
-    }
-
-    window.initMap = initMap;
-</script>
-
-<script
-    src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPH-tNEPuXGsyNatW2ZTTlR8NEZKsGJjI&callback=initMap&libraries=marker&v=weekly"
-    async
-    defer>
-</script>
+    <!-- Hozzáadva a 'geometry' könyvtár a pontos területszámításhoz -->
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPH-tNEPuXGsyNatW2ZTTlR8NEZKsGJjI&callback=initMap&libraries=marker,geometry&v=weekly"
+        async
+        defer>
+    </script>
 
 </body>
 </html>
