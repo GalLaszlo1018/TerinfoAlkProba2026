@@ -381,4 +381,152 @@
             });
             centerPinEl.addEventListener("mouseleave", scheduleHideHoverInfo);
 
-            // 2.
+            // 2. Orosháza nevezetességei (hoverre kiírja, mi micsoda)
+            const landmarks = [
+                {
+                    name: "Gyopárosfürdő",
+                    position: { lat: 46.5825, lng: 20.6685 },
+                    description: "Híres gyógy-, park- és élményfürdő, valamint gyógytó a város északkeleti részén."
+                },
+                {
+                    name: "Evangélikus templom",
+                    position: { lat: 46.5688, lng: 20.6522 },
+                    description: "A város egyik meghatározó történelmi temploma az újratelepítés örökségeként."
+                },
+                {
+                    name: "Városháza (Szabadság tér)",
+                    position: { lat: 46.5672, lng: 20.6505 },
+                    description: "A városi közigazgatás központja a főtér közelében."
+                },
+                {
+                    name: "Szántó Kovács János Múzeum",
+                    position: { lat: 46.5656, lng: 20.6538 },
+                    description: "Helytörténeti, néprajzi és képzőművészeti gyűjtemény a parasztmozgalom névadójának emlékére."
+                },
+                {
+                    name: "Árpád-házi Szent Erzsébet-templom",
+                    position: { lat: 46.5648, lng: 20.6478 },
+                    description: "A város római katolikus temploma a belváros délnyugati részén."
+                }
+            ];
+
+            const landmarkMarkers = landmarks.map((item) => {
+                const pinEl = createLandmarkPin(item.name, "#1e7e5a");
+                const lmMarker = new AdvancedMarkerElement({
+                    map: map,
+                    position: item.position,
+                    content: pinEl,
+                    title: `${item.name} – ${item.description}`
+                });
+
+                pinEl.addEventListener("mouseenter", () => {
+                    showHoverInfo(lmMarker, item.name, item.description);
+                });
+                pinEl.addEventListener("mouseleave", scheduleHideHoverInfo);
+
+                return lmMarker;
+            });
+
+            // 3. Területi lehatárolás (Poligon koordináták Orosháza belterülete körül)
+            const oroshazaAreaCoords = [
+                { lat: 46.5815, lng: 20.6420 },
+                { lat: 46.5830, lng: 20.6680 },
+                { lat: 46.5710, lng: 20.6810 },
+                { lat: 46.5550, lng: 20.6740 },
+                { lat: 46.5525, lng: 20.6460 },
+                { lat: 46.5660, lng: 20.6340 }
+            ];
+
+            const cityPolygon = new google.maps.Polygon({
+                paths: oroshazaAreaCoords,
+                strokeColor: "#174a68",
+                strokeOpacity: 0.85,
+                strokeWeight: 2,
+                fillColor: "#2b7dad",
+                fillOpacity: 0.25,
+                map: map
+            });
+
+            // 4. Területszámítás
+            const areaSqMeters = spherical.computeArea(cityPolygon.getPath());
+            const areaSqKm = (areaSqMeters / 1000000).toFixed(2);
+            document.getElementById("areaDisplay").textContent = `${areaSqKm} km²`;
+
+            // 5. Kattintásra felugró információs ablak (InfoWindow)
+            const clickInfoWindow = new InfoWindow({
+                content: `
+                    <div style="font-family: Arial, sans-serif; color: #263746; padding: 4px;">
+                        <h3 style="margin: 0 0 6px 0; color: #174a68;">Orosháza</h3>
+                        <p style="margin: 0 0 4px 0; font-size: 13px;">Békés vármegye</p>
+                        <p style="margin: 0; font-size: 13px;"><strong>Kijelölt terület:</strong> ${areaSqKm} km²</p>
+                    </div>
+                `
+            });
+
+            marker.addListener("click", () => {
+                clickInfoWindow.open({ anchor: marker, map });
+            });
+
+            cityPolygon.addListener("click", (event) => {
+                clickInfoWindow.setPosition(event.latLng);
+                clickInfoWindow.open(map);
+            });
+
+            // 6. OSGeo / OGC WMS réteg kezelése
+            const osgeoWmsOverlay = createOsgeoWmsOverlay();
+            let osgeoVisible = false;
+            const toggleOsgeoBtn = document.getElementById("toggleOsgeoBtn");
+            const osgeoStatus = document.getElementById("osgeoStatus");
+
+            toggleOsgeoBtn.addEventListener("click", () => {
+                osgeoVisible = !osgeoVisible;
+                if (osgeoVisible) {
+                    map.overlayMapTypes.insertAt(0, osgeoWmsOverlay);
+                    toggleOsgeoBtn.classList.add("active");
+                    osgeoStatus.textContent = "OSGeo / WMS réteg: Bekapcsolva (OGC WMS / EPSG:3857)";
+                } else {
+                    if (map.overlayMapTypes.getLength() > 0) {
+                        map.overlayMapTypes.removeAt(0);
+                    }
+                    toggleOsgeoBtn.classList.remove("active");
+                    osgeoStatus.textContent = "OSGeo / WMS réteg: Kikapcsolva";
+                }
+            });
+
+            // 7. További interaktív vezérlőgombok
+            let polygonVisible = true;
+            const togglePolygonBtn = document.getElementById("togglePolygonBtn");
+            togglePolygonBtn.addEventListener("click", () => {
+                polygonVisible = !polygonVisible;
+                cityPolygon.setMap(polygonVisible ? map : null);
+                togglePolygonBtn.classList.toggle("active", polygonVisible);
+            });
+
+            let landmarksVisible = true;
+            const toggleLandmarksBtn = document.getElementById("toggleLandmarksBtn");
+            toggleLandmarksBtn.classList.add("active");
+            toggleLandmarksBtn.addEventListener("click", () => {
+                landmarksVisible = !landmarksVisible;
+                landmarkMarkers.forEach((m) => {
+                    m.map = landmarksVisible ? map : null;
+                });
+                toggleLandmarksBtn.classList.toggle("active", landmarksVisible);
+            });
+
+            document.getElementById("resetViewBtn").addEventListener("click", () => {
+                map.setCenter(centerCoords);
+                map.setZoom(13);
+            });
+        }
+
+        window.initMap = initMap;
+    </script>
+
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCPH-tNEPuXGsyNatW2ZTTlR8NEZKsGJjI&callback=initMap&libraries=marker,geometry&v=weekly"
+        async
+        defer>
+    </script>
+
+</body>
+</html>
