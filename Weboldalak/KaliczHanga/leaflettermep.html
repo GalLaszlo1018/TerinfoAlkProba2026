@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Leaflet térkép</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    #map { height: 400px; }
+  </style>
+</head>
+<body>
+
+<h1>Libegő térkép Leaflet-tel</h1>
+<p>Ez a budapesti libegő felső állomása, körülötte 100 méteres körrel.</p>
+
+<div id="map"></div>
+
+<script>
+  const hely = [47.517997601888915, 18.960150842954743];
+
+  const terkep = L.map("map").setView(hely, 16);
+
+  const vilagos = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+    subdomains: "abcd",
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+  }).addTo(terkep);
+
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  });
+
+  const muhold = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    maxZoom: 19,
+    attribution: "Tiles &copy; Esri"
+  });
+
+  L.control.layers({
+    "Világos térkép": vilagos,
+    "OpenStreetMap": osm,
+    "Műhold": muhold
+  }).addTo(terkep);
+
+  L.control.scale({ imperial: false }).addTo(terkep);
+
+  const marker = L.marker(hely).addTo(terkep);
+  marker.bindPopup("<b>Libegő felső állomása</b><br>János-hegy").openPopup();
+
+  L.circle(hely, { radius: 100, color: "green", fillOpacity: 0.2 })
+    .addTo(terkep)
+    .bindPopup("100 méteres környezet");
+  const also = [ALSO_LAT, ALSO_LNG];
+
+  L.marker(also).addTo(terkep).bindPopup("<b>Libegő alsó állomása</b><br>Zugligeti út");
+
+  L.polyline([also, hely], { color: "red", weight: 4 })
+    .addTo(terkep)
+    .bindPopup("A libegő vonala");
+
+  terkep.fitBounds([also, hely]);
+</script>
+
+</body>
+</html>
