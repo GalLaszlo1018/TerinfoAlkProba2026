@@ -83,6 +83,34 @@
             background-color: #1e7e5a;
         }
 
+        .layer-guide {
+            margin-top: 18px;
+            padding: 16px 20px;
+            background-color: #f4f8fb;
+            border-left: 4px solid #174a68;
+            border-radius: 10px;
+            text-align: left;
+        }
+
+        .layer-guide h3 {
+            font-size: 15px;
+            color: #174a68;
+            margin-bottom: 8px;
+        }
+
+        .layer-guide ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
+        }
+
+        .layer-guide li {
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: #3f5566;
+        }
+
         .info {
             margin-top: 25px;
             padding: 25px;
@@ -147,6 +175,23 @@
                 <button class="btn" id="togglePolygonBtn">Terület ki-/bekapcsolása</button>
                 <button class="btn" id="toggleOsgeoBtn">OSGeo / WMS réteg ki-/bekapcsolása</button>
                 <button class="btn" id="resetViewBtn">Nézet visszaállítása</button>
+            </div>
+
+            <div class="layer-guide">
+                <h3>Ki- és bekapcsolható rétegek ismertetése</h3>
+                <ul>
+                    <li>
+                        <strong>Belterületi területi poligon:</strong> Kijelöli Orosháza központi/belterületi
+                        övezetét, kiszámítja annak területét ($\text{km}^2$), és rákattintva felugró
+                        információs ablakban jeleníti meg a fő adatokat. Kikapcsolva tisztábban látszik az
+                        alaptérkép.
+                    </li>
+                    <li>
+                        <strong>OSGeo / WMS réteg:</strong> Nyílt szabványú OGC WMS (`GetMap`, `EPSG:3857`)
+                        térképi réteget helyez a Google Térképre. Segítségével összehasonlítható a Google-féle
+                        alaptérkép és a nyílt térinformatikai (OSGeo-kompatibilis) rétegmegjelenítés.
+                    </li>
+                </ul>
             </div>
         </div>
 
